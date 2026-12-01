@@ -13,10 +13,13 @@ import xml.etree.ElementTree as ET
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 EPOCA = dt.datetime(1899, 12, 30)   # el día 1 de Excel es el 31/12/1899
-# Las que escribir_epg.py puede llegar a poner: una que falte puede ser que la señal no la use
-# esta semana, o que un regex del lector dejó de andar.
-POSIBLES = ['N', 'Día', 'Fecha', 'Hora', 'Duración', 'Programa', 'Ciclo', 'Temp.', 'Año', 'Cap.',
-            'Título', 'TT', 'DEST', 'A1', 'A2', 'A3']
+# El título va en la columna del idioma de la señal: la primera de estas que aparece en la cabecera.
+TITULOS = ('TIT PRINC', 'TIT PORT', 'TIT ING')
+# Las que los lectores suelen llenar: una que falte puede ser que la señal no la use esta semana,
+# o que un regex del lector dejó de andar. TIT CAP cuenta en cualquier idioma.
+POSIBLES = {'CICLO': ('CICLO',), 'NRO TEMP': ('NRO TEMP',), 'TIT TEMP': ('TIT TEMP',), 'NRO CAP': ('NRO CAP',),
+            'TIT CAP': ('TIT CAP', 'TIT CAP PORT', 'TIT CAP ING'), 'DEST': ('DEST',), 'TT': ('TT',), 'AÑO': ('AÑO',),
+            'A1': ('A1',), 'A2': ('A2',), 'A3': ('A3',)}
 
 
 def columna(ref):
@@ -52,20 +55,21 @@ def filas_crudas(xlsx):
 
 
 def leer(xlsx):
-    """(cabecera, filas como dict) con Fecha y Hora ya convertidas."""
+    """(cabecera, filas como dict, columna del título) con FECHA y HORA ya convertidas."""
     it = filas_crudas(xlsx)
     cabecera = [str(c) for c in next(it) if c is not None]
+    titulo = next((c for c in cabecera if c in TITULOS), None)
     filas = []
     for f in it:
         d = dict(zip(cabecera, f + [None] * (len(cabecera) - len(f))))
-        if d.get('Fecha') is not None:
-            d['Fecha'] = (EPOCA + dt.timedelta(days=float(d['Fecha']))).date()
-        if d.get('Hora') is not None:
-            m = round(float(d['Hora']) % 1 * 1440)
-            d['Hora'] = dt.time(m // 60 % 24, m % 60)
-        if d.get('Programa') is not None:
+        if d.get('FECHA') is not None:
+            d['FECHA'] = (EPOCA + dt.timedelta(days=float(d['FECHA']))).date()
+        if d.get('HORA') is not None:
+            m = round(float(d['HORA']) % 1 * 1440)
+            d['HORA'] = dt.time(m // 60 % 24, m % 60)
+        if titulo and d.get('HORA') is not None:
             filas.append(d)
-    return cabecera, filas
+    return cabecera, filas, titulo
 
 
 def normalizar(texto):
@@ -73,42 +77,47 @@ def normalizar(texto):
     return ' '.join(re.sub(r'[^\w\s]', ' ', sin_tildes.lower()).split())
 
 
-def resumen(cabecera, filas, corto, largo):
-    print(f'{len(filas)} filas · columnas: {", ".join(cabecera)}')
-    if faltan := [c for c in POSIBLES if c not in cabecera]:
+def resumen(cabecera, filas, titulo, corto, largo):
+    print(f'{len(filas)} filas · título en {titulo} · columnas: {", ".join(cabecera)}')
+    if faltan := [c for c, nombres in POSIBLES.items() if not any(n in cabecera for n in nombres)]:
         print(f'  sin datos en ninguna fila (no salieron al Excel): {", ".join(faltan)}')
 
-    total = sum(f['Duración'] for f in filas)
+    total = sum(f['DUR'] for f in filas)
     dias = total / 1440
     print(f'\nTotal: {total} minutos = {dias:g} días', end='')
     print('' if total % 1440 == 0 else '   <-- NO da días enteros: el primer o el último bloque está corrido')
     if filas:
-        print(f'Desde {filas[0]["Fecha"]:%d/%m} {filas[0]["Hora"]:%H:%M} '
-              f'hasta {filas[-1]["Fecha"]:%d/%m} {filas[-1]["Hora"]:%H:%M} (último bloque: {filas[-1]["Duración"]} min)')
+        print(f'Desde {filas[0]["FECHA"]:%d/%m} {filas[0]["HORA"]:%H:%M} '
+              f'hasta {filas[-1]["FECHA"]:%d/%m} {filas[-1]["HORA"]:%H:%M} (último bloque: {filas[-1]["DUR"]} min)')
 
-    raras = [f for f in filas if f['Duración'] < corto or f['Duración'] > largo]
+    raras = [f for f in filas if f['DUR'] < corto or f['DUR'] > largo]
     print(f'\nDuraciones fuera de {corto}-{largo} minutos: {len(raras)}')
     for f in raras:
-        print(f'  N{f["N"]:<4} {f["Día"][:3]} {f["Fecha"]:%d/%m} {f["Hora"]:%H:%M}  {f["Duración"]:>4} min  {f["Programa"]}')
+        print(f'  N{f["N"]:<4} {f["DIA"][:3]} {f["FECHA"]:%d/%m} {f["HORA"]:%H:%M}  {f["DUR"]:>4} min  {f[titulo]}')
 
-    mayus = [f for f in filas if str(f['Programa']).upper() == str(f['Programa'])
-             and re.search(r'[A-ZÁÉÍÓÚÑ]{3}', str(f['Programa']))]
+    sin_aprobar = list(dict.fromkeys(f[titulo] for f in filas if f.get('REVISAR')))
+    print(f'\nSin aprobar (REVISAR): {len(sin_aprobar)}')
+    for t in sin_aprobar:
+        print(f'  {t}')
+
+    mayus = [f for f in filas if str(f[titulo]).upper() == str(f[titulo])
+             and re.search(r'[A-ZÁÉÍÓÚÑ]{3}', str(f[titulo]))]
     print(f'\nProgramas en MAYÚSCULAS (salieron tal como vinieron, sin propuesta): {len(mayus)}')
-    for f in dict.fromkeys(f['Programa'] for f in mayus):
-        print(f'  {f}')
+    for t in dict.fromkeys(f[titulo] for f in mayus):
+        print(f'  {t}')
 
     formas = {}
     for f in filas:
-        formas.setdefault(normalizar(f['Programa']), set()).add(str(f['Programa']))
+        formas.setdefault(normalizar(f[titulo]), set()).add(str(f[titulo]))
     dobles = {k: v for k, v in formas.items() if len(v) > 1}
     print(f'\nUn mismo programa escrito de dos formas: {len(dobles)}')
     for v in dobles.values():
         print(f'  {" | ".join(sorted(v))}')
 
-    seguidos = [(a, b) for a, b in zip(filas, filas[1:]) if a['Programa'] == b['Programa']]
+    seguidos = [(a, b) for a, b in zip(filas, filas[1:]) if a[titulo] == b[titulo]]
     print(f'\nEl mismo programa dos veces seguidas: {len(seguidos)}')
     for a, b in seguidos:
-        print(f'  N{a["N"]} y N{b["N"]}: {a["Fecha"]:%d/%m} {a["Hora"]:%H:%M} y {b["Hora"]:%H:%M}  {a["Programa"]}')
+        print(f'  N{a["N"]} y N{b["N"]}: {a["FECHA"]:%d/%m} {a["HORA"]:%H:%M} y {b["HORA"]:%H:%M}  {a[titulo]}')
 
 
 def main():
@@ -119,19 +128,19 @@ def main():
     p.add_argument('--largo', type=int, default=240, help='duración máxima normal, en minutos (240)')
     a = p.parse_args()
     try:
-        cabecera, filas = leer(a.xlsx)
+        cabecera, filas, titulo = leer(a.xlsx)
     except (zipfile.BadZipFile, KeyError, IndexError, ET.ParseError, StopIteration) as e:
         sys.exit(f'{a.xlsx}: no lo pude leer como Excel ({type(e).__name__}). Pasá un .xlsx de salida/.')
     if not filas:
-        sys.exit(f'{a.xlsx}: no encontré filas con Programa. ¿Es un EPG de salida/?')
+        sys.exit(f'{a.xlsx}: no encontré filas con hora y {" / ".join(TITULOS)}. ¿Es un EPG de salida/?')
     if a.resumen:
-        resumen(cabecera, filas, a.corto, a.largo)
+        resumen(cabecera, filas, titulo, a.corto, a.largo)
         return
     print('\t'.join(cabecera))
     for f in filas:
         print('\t'.join('' if f[c] is None else
-                        f'{f[c]:%d/%m/%Y}' if c == 'Fecha' else
-                        f'{f[c]:%H:%M}' if c == 'Hora' else str(f[c]) for c in cabecera))
+                        f'{f[c]:%d/%m/%Y}' if c == 'FECHA' else
+                        f'{f[c]:%H:%M}' if c == 'HORA' else str(f[c]) for c in cabecera))
 
 
 if __name__ == '__main__':
