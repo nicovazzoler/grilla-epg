@@ -5,6 +5,7 @@ import openpyxl
 
 # Para reconocer la grilla por el nombre del archivo.
 NOMBRE = 'RBTV'
+FORMATO = 'Excel en lista'
 # Una hora mal tipeada se corrige por número de fila (--hora FILA=HH:MM).
 CORRIGE_HORAS = True
 ARCHIVOS = r'RBTV'

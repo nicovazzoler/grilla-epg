@@ -66,7 +66,8 @@ como TIPO junto con el resto (película, evento o programa) y queda en el diccio
 | `espn_ing` | Excel en lista (Programming Grid) | 1A, 4A, 76A y 99A: el mismo lector que LATAM, en inglés y con su diccionario |
 | `espn_brasil` | Excel en lista (Schedule List) | ESPN 2 a 5: la fase del torneo va al capítulo, traducida; sin hora de fin |
 
-Agregar una señal es sumar su lector en `senales/`, sus reglas en `reglas/` y su diccionario en `diccionario/`.
+Agregar una señal es sumar su lector en `senales/` (con `NOMBRE`, `FORMATO` y `ARCHIVOS`, el patrón que reconoce
+sus archivos), sus reglas en `reglas/` y su diccionario en `diccionario/`.
 
 ## Correrlo
 
@@ -100,6 +101,11 @@ contexto (día, hora, qué va antes y después) y aceptarlos de a uno o todos ju
 lo que trabajó el modelo en cada una, y el diccionario agrupado por programa para buscar, cambiar un título en todos sus
 nombres de una vez, sacar una entrada y cambiar el nombre de la señal (el que llevan los eventos de un semanal).
 Llama a las mismas funciones de `procesar.py`; lo que cambia es dónde vive el diccionario.
+
+Sin sesión muestra una portada pública: cómo viene una grilla y cómo sale el EPG, las capas y las señales que lee. Lo
+de adentro (subir, corridas, diccionario) pide usuario. Anda igual en la compu y en el celular; con el teclado, `0`,
+`1` y `2` cambian de pestaña y en la revisión Enter acepta y Esc deja para después. La tipografía (Martian Mono, OFL)
+se sirve desde `web/static/fuentes/`, sin pedir nada a otro sitio.
 
 - **La base** (PostgreSQL en Railway, SQLite local) tiene el diccionario, cada corrida con las filas que leyó el lector
   y los pendientes. El archivo de la señal no se guarda: se lee desde una carpeta temporal que se borra al terminar.

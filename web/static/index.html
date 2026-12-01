@@ -2,62 +2,145 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Convierte la programación que mandan las señales de TV, cada una con su formato, en un EPG igual para todas.">
 <title>grilla-epg</title>
+<link rel="preload" href="/static/fuentes/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/estilo.css">
 <script src="/static/app.js" defer></script>
 </head>
 <body>
 <header class="barra">
-  <span class="marca">[grilla-epg]</span>
+  <span class="marca"><span class="punto" aria-hidden="true"></span>grilla-epg</span>
   <nav id="menu" hidden>
-    <a href="#subir">0:subir</a>
-    <a href="#corridas">1:corridas</a>
-    <a href="#diccionario">2:diccionario</a>
+    <a href="#subir"><span class="tecla">0</span>subir</a>
+    <a href="#corridas"><span class="tecla">1</span>corridas</a>
+    <a href="#diccionario"><span class="tecla">2</span>diccionario</a>
   </nav>
-  <span class="derecha"><span id="quien"></span> <span id="reloj"></span></span>
+  <span class="derecha"><span id="quien"></span><button type="button" class="salir" id="salir" hidden>salir</button><span id="reloj"></span></span>
 </header>
 
 <main>
-  <section id="v-login" hidden>
-    <p class="tenue">grilla-epg login</p>
-    <form id="f-login" autocomplete="on">
-      <label class="linea">usuario: <input name="usuario" autocomplete="username" required></label>
-      <label class="linea">clave: <input name="clave" type="password" autocomplete="current-password" required></label>
-      <button class="btn lleno">entrar</button>
-      <p class="error" id="login-error" hidden></p>
-    </form>
-  </section>
-
-  <section id="v-subir" hidden>
-    <p class="prompt"><span class="yo"></span>@grilla-epg:~$ ./procesar</p>
-    <pre class="titulo" aria-label="grilla-epg">
+  <section id="v-login" class="vista" hidden>
+    <div class="portada">
+      <pre class="titulo" aria-label="grilla-epg">
  ██████  ██████  ██ ██      ██       █████      ███████ ██████   ██████
 ██       ██   ██ ██ ██      ██      ██   ██     ██      ██   ██ ██
 ██   ███ ██████  ██ ██      ██      ███████     █████   ██████  ██   ███
 ██    ██ ██   ██ ██ ██      ██      ██   ██     ██      ██      ██    ██
  ██████  ██   ██ ██ ███████ ███████ ██   ██     ███████ ██       ██████</pre>
-    <p class="bajada">Grillas de las señales a EPG. Lo que ya conoce lo corrige solo; lo nuevo te lo pregunta.</p>
-
-    <div id="zona" class="zona" tabindex="0">
-      <input id="f-archivos" type="file" multiple hidden accept=".xlsx,.xls,.pdf,.docx">
-      <p>&gt; arrastrá las grillas acá o <button type="button" class="btn" id="elegir">elegir archivos</button></p>
-      <ul id="lista-archivos" class="archivos"></ul>
+      <p class="bajada">Cada señal de TV manda su programación a su manera: Excel, Word, PDF o una guía web.
+        Esto la convierte en un EPG con el mismo formato para todas.</p>
     </div>
 
-    <div class="opciones">
-      <label>señal <select id="f-senal"><option value="">reconocer por el archivo</option></select></label>
-      <label class="tilde"><input type="checkbox" id="f-semanal"> semanal</label>
-      <button class="btn lleno" id="procesar" disabled>procesar</button>
+    <div class="grilla-2 ejemplo">
+      <section class="panel">
+        <h2>así viene la grilla</h2>
+        <span class="meta">RBTV, Excel</span>
+        <ol class="muestra crudo">
+          <li><span class="h">06:00</span><span class="n">BOB ESPONJA</span></li>
+          <li><span class="h">11:00</span><span class="n">A FEITICEIRA (REPRISE)</span></li>
+          <li><span class="h">13:00</span><span class="n">PARECE TERAPIA | RAFA OLIVEIRA</span></li>
+          <li><span class="h">14:00</span><span class="n">INVESTIGAÇÃO CRIMINAL | TEMP 6 | IRMÃOS GILLIO</span></li>
+          <li><span class="h">15:00</span><span class="n">MUQLING</span></li>
+          <li><span class="h">18:00</span><span class="n">BRASILEIRÃO 2026</span></li>
+        </ol>
+      </section>
+      <section class="panel">
+        <h2>así sale el EPG</h2>
+        <span class="meta">.xlsx</span>
+        <ol class="muestra limpio">
+          <li><span class="h">06:00</span><span class="n">Bob Esponja</span><span class="x"></span><span class="c c-diccionario">diccionario</span></li>
+          <li><span class="h">11:00</span><span class="n">A feiticeira</span><span class="x">TT (r)</span><span class="c c-diccionario">diccionario</span></li>
+          <li><span class="h">13:00</span><span class="n">Parece terapia</span><span class="x">cap. Rafa Oliveira</span><span class="c c-patrón">patrón</span></li>
+          <li><span class="h">14:00</span><span class="n">Investigação criminal</span><span class="x">temp. 6, cap. Irmãos Gillio</span><span class="c c-patrón">patrón</span></li>
+          <li><span class="h">15:00</span><span class="n">Muqiling</span><span class="x"></span><span class="c c-parecido">parecido</span></li>
+          <li><span class="h">18:00</span><span class="n">Brasileirão</span><span class="x">temp. 2026</span><span class="c c-modelo">modelo</span></li>
+        </ol>
+      </section>
     </div>
-    <div id="estado-subida" aria-live="polite"></div>
+
+    <div class="grilla-2">
+      <section class="panel">
+        <h2>cómo resuelve cada nombre</h2>
+        <span class="meta">en orden</span>
+        <ol class="pasos">
+          <li><b>diccionario</b><span>Lo que ya se aprobó una vez se corrige solo.</span></li>
+          <li><b>patrón</b><span>"PARECE TERAPIA | invitado": el programa queda fijo y el invitado va al capítulo.</span></li>
+          <li><b>parecido</b><span>"MUQLING" es "MUQILING" sin preguntarle a nadie. BN 20 y BN 30 nunca se confunden.</span></li>
+          <li><b>modelo</b><span>Lo que no se parece a nada lo propone Claude, con las reglas de cada señal.</span></li>
+          <li><b>persona</b><span>Lo nuevo se revisa con su día, su hora y qué va antes y después. Lo aprobado pasa al diccionario.</span></li>
+        </ol>
+      </section>
+      <section class="panel">
+        <h2>entrar</h2>
+        <span class="meta">uso interno</span>
+        <form id="f-login" autocomplete="on">
+          <label>usuario <input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+          <label>clave <input name="clave" type="password" autocomplete="current-password" required></label>
+          <button class="btn lleno">entrar</button>
+          <p class="error" id="login-error" role="alert" hidden></p>
+        </form>
+        <p class="tenue senales-titulo">Señales que lee hoy</p>
+        <ul class="senales-lista">
+          <li>RBTV <span>Excel</span></li>
+          <li>América TV <span>Excel</span></li>
+          <li>Televisa Monterrey <span>PDF</span></li>
+          <li>Canal 51 <span>Word</span></li>
+          <li>Claro Sports <span>Excel</span></li>
+          <li>ESPN LATAM <span>Excel</span></li>
+          <li>ESPN ING <span>Excel</span></li>
+          <li>ESPN Brasil <span>Excel</span></li>
+          <li>Telemundo <span>guía web</span></li>
+          <li>Rai Premium <span>guía web</span></li>
+        </ul>
+      </section>
+    </div>
   </section>
 
-  <section id="v-corrida" hidden></section>
-  <section id="v-corridas" hidden></section>
-  <section id="v-diccionario" hidden></section>
+  <section id="v-subir" class="vista" hidden>
+    <p class="prompt"><span class="yo"></span>@grilla-epg:~$ ./procesar</p>
+    <div class="grilla-2 tablero">
+      <section class="panel">
+        <h2>nueva corrida</h2>
+        <span class="meta">.xlsx .xls .docx .pdf .json</span>
+        <div id="zona" class="zona">
+          <input id="f-archivos" type="file" multiple hidden accept=".xlsx,.xls,.pdf,.docx,.json">
+          <p>Arrastrá las grillas acá</p>
+          <p class="tenue">o <button type="button" class="btn" id="elegir">elegir archivos</button></p>
+          <ul id="lista-archivos" class="archivos"></ul>
+        </div>
+        <div class="opciones">
+          <label class="campo">señal <select id="f-senal"><option value="">reconocer por el archivo</option></select></label>
+          <label class="tilde"><input type="checkbox" id="f-semanal"> semanal, hasta fin de mes</label>
+          <button class="btn lleno" id="procesar" disabled>procesar</button>
+        </div>
+        <div id="estado-subida" aria-live="polite"></div>
+      </section>
+      <section class="panel p-cifras">
+        <h2>hasta ahora</h2>
+        <div id="cifras-general"></div>
+        <p class="leyenda al-pie">Una grilla a mano lleva unos 20 minutos; con esto, unos 3 contando la revisión.</p>
+      </section>
+      <section class="panel p-senales">
+        <h2>señales</h2>
+        <span class="meta" id="senales-meta"></span>
+        <ul class="renglones" id="lista-senales"></ul>
+      </section>
+      <section class="panel p-ultimas">
+        <h2>últimas corridas</h2>
+        <a class="meta" href="#corridas">ver todas</a>
+        <div id="ultimas"></div>
+      </section>
+    </div>
+  </section>
+
+  <section id="v-corrida" class="vista" hidden></section>
+  <section id="v-corridas" class="vista" hidden></section>
+  <section id="v-diccionario" class="vista" hidden></section>
 </main>
 
-<div class="ticker" id="ticker" aria-hidden="true"><span id="ticker-texto"></span></div>
+<footer class="ticker" id="ticker" aria-hidden="true"><span id="ticker-texto"></span></footer>
 </body>
 </html>

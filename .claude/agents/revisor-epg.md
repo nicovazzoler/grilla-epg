@@ -69,7 +69,9 @@ el Excel y nadie aprobó**. Ninguna capa frena la salida. Por capa:
   adelante. `--resumen` los lista aparte.
 - **Un programa escrito de dos formas** (`--resumen` también los lista): en
   Canal 51 eso le pone el estreno dos veces a la misma película, porque `DEST`
-  se lleva por `(semana, Programa)`.
+  se lleva por `(semana, TIT PRINC)`.
+- **`REVISAR`**: `--resumen` lista los títulos de las filas que salieron sin
+  aprobar; tienen que ser los mismos que el archivo de pendientes.
 
 ## Las columnas
 

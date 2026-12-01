@@ -6,6 +6,7 @@ import xlrd
 from senales import espn_latam
 
 NOMBRE = 'ESPN Brasil'
+FORMATO = 'Excel, Schedule List'
 ARCHIVOS = r'^ESPN\d.*\.xls$'
 LTS = {'L': ('TT', '(v)'), 'R': ('TT', '(r)'), 'S': ('TT', '(d)'), 'T': ('DEST', 'A')}
 # La grilla no dice cuándo termina el último programa: en el EPG va con 240 minutos.
