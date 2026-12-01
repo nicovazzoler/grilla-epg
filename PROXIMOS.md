@@ -44,14 +44,6 @@ Se le pasa una carpeta por señal y escribe el lector hasta que `probar.py` dé 
 
 ## El modelo
 
-- **Candidatos en vez de los primeros 40.** Hoy le van como ejemplo las primeras 40 entradas del diccionario. Con un
-  diccionario grande, el nombre que coincide puede no estar entre ellas. Mandarle las más parecidas a cada nombre nuevo.
 - **Contexto para decidir si es película:** duración, cuántas veces pasa en la semana, año y ciclo. Hoy ve solo el
   nombre y, con razón, pregunta. Lo que es una excepción (un documental largo) va en las reglas de la señal.
 - **Que pueda proponer TT y DEST** cuando el nombre trae una marca que el lector no conoce.
-- **Bug:** si el modelo dice TIPO "programa" para algo que el lector marcó película (por el año o el ciclo), gana el
-  modelo y la marca se pierde. Tiene que ganar el lector, como en el resto de las columnas.
-
-## Chicos
-
-- `leer_epg.py` y `.claude/agents/revisor-epg.md` todavía nombran columnas viejas ("Programa").

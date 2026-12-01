@@ -10,6 +10,8 @@ from marcas import separar_marcas
 AQUI = Path(__file__).parent
 MODELO = 'claude-haiku-4-5-20251001'
 PARECIDO_MINIMO = 0.85
+# Cuántas entradas del diccionario van de ejemplo en cada pedido al modelo.
+EJEMPLOS = 40
 # Minutos que llevaba armar una grilla a mano: lo que se compara en el registro.
 MINUTOS_A_MANO = 20
 # Lo que puede venir pegado al nombre y el modelo puede separar a su columna.
@@ -172,8 +174,23 @@ def leer_clave():
     return None
 
 
+def ejemplos_para(crudos, diccionario, cuantos=EJEMPLOS):
+    """Las entradas aprobadas más parecidas a los nombres nuevos, como {como vino: reparto}.
+    Va por turnos (la más parecida de cada nombre, después la segunda) para que ninguno se quede sin las suyas;
+    si sobra lugar, se completa con las primeras del diccionario."""
+    claves = {normalizar(k): k for k, v in diccionario.items() if not es_patron(v)}
+    cercanas = [difflib.get_close_matches(normalizar(c), list(claves), n=3, cutoff=0.5) for c in crudos]
+    elegidas = []
+    for turno in range(3):
+        for lista in cercanas:
+            if turno < len(lista) and claves[lista[turno]] not in elegidas:
+                elegidas.append(claves[lista[turno]])
+    elegidas += [k for k in claves.values() if k not in elegidas]
+    return {k: reparto(diccionario[k]) for k in elegidas[:cuantos]}
+
+
 def pedido_al_modelo(crudos, diccionario):
-    ejemplos = {k: reparto(v) for k, v in list(diccionario.items())[:40] if not es_patron(v)}
+    ejemplos = ejemplos_para(crudos, diccionario)
     columnas = '\n'.join(f'- "{c}": {desc}' for c, desc in COLUMNAS_DEL_NOMBRE.items())
     return (
         'Estos nombres de programas de una grilla de TV no están en el diccionario.\n'
@@ -286,7 +303,8 @@ def armar(senal, leido, repartos, sin_aprobar, es_semanal):
             continue
         r = dict(repartos[f['crudo']])
         r.pop('PATRON', None)
-        if tipo := r.pop('TIPO', None):
+        # El TIPO del diccionario o del modelo vale solo si el lector no marcó nada: lo que vio en la grilla manda.
+        if (tipo := r.pop('TIPO', None)) and not f.get('tipo'):
             f['tipo'] = None if tipo == 'programa' else tipo
         for col, valor in r.items():
             # Lo que el lector sacó de la grilla manda sobre lo que se separó del nombre.
