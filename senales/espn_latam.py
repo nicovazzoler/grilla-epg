@@ -8,6 +8,7 @@ import xlrd
 from escribir_epg import TEXTO_CORTO
 
 NOMBRE = 'ESPN LATAM'
+FORMATO = 'Excel, Programming Grid'
 # Las ING vienen igual pero son otra familia, con su diccionario: este lector no las toma.
 CODIGOS_ING = ('1A', '4A', '76A', '99A')
 ARCHIVOS = r'^(?!(?:' + '|'.join(CODIGOS_ING) + r') )\d+A - Programming Grid.*\.xls$'

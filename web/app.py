@@ -90,7 +90,11 @@ def yo(usuario=Depends(usuario_actual)):
 
 @app.get('/api/senales')
 def lista_de_senales(db: Session = Depends(sesion_db), _=Depends(usuario_actual)):
-    return [{'id': s, 'nombre': corridas.nombre_de(db, s), 'corrige_horas': getattr(lector(s), 'CORRIGE_HORAS', False)}
+    nombres = dict(db.execute(select(Entrada.senal, func.count()).group_by(Entrada.senal)).all())
+    ultimas = dict(db.execute(select(Corrida.senal, func.max(Corrida.creada)).group_by(Corrida.senal)).all())
+    return [{'id': s, 'nombre': corridas.nombre_de(db, s), 'corrige_horas': getattr(lector(s), 'CORRIGE_HORAS', False),
+             'formato': getattr(lector(s), 'FORMATO', ''), 'nombres': nombres.get(s, 0),
+             'ultima': iso_utc(ultimas[s]) if s in ultimas else None}
             for s in senales()]
 
 

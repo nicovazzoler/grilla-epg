@@ -7,6 +7,7 @@ import urllib.request
 from pathlib import Path
 
 NOMBRE = 'Rai Premium'
+FORMATO = 'Guía web'
 ARCHIVOS = r'raipremium_\d{4}-\d{2}-\d{2}\.json$'
 FEED = 'https://www.raiplay.it/palinsesto/app/rai-premium/{:%d-%m-%Y}.json'
 

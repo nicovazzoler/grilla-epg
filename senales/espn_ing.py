@@ -2,6 +2,7 @@
 from senales import espn_latam
 
 NOMBRE = 'ESPN ING'
+FORMATO = 'Excel, Programming Grid'
 ARCHIVOS = r'^(?:' + '|'.join(espn_latam.CODIGOS_ING) + r') - Programming Grid.*\.xls$'
 
 

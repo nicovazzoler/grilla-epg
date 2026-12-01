@@ -5,6 +5,7 @@ from pathlib import Path
 import openpyxl
 
 NOMBRE = 'Claro Sports'
+FORMATO = 'Excel en lista'
 ARCHIVOS = r'claro.?sports.*\.xlsx$'
 FEEDS = {'SUDAMERICA': 'Sudamerica', 'MEXICO': 'Mexico', 'CENTROAMERICA': 'Centroamerica'}
 TT = {'VIVO': '(v)', 'DIFERIDO': '(d)'}

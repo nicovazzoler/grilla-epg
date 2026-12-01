@@ -6,6 +6,7 @@ import urllib.request
 from pathlib import Path
 
 NOMBRE = 'Telemundo'
+FORMATO = 'Guía web'
 ARCHIVOS = r'block_\d{4}-\d{2}-\d{2}\.json$'
 FEED = 'https://d3ur398j0yj7gx.cloudfront.net/ajax/program_guide/feed/block/{:%Y/%m/%d}'
 
